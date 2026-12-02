@@ -12,8 +12,11 @@ export default function ScanCompare({ before, children }: { before: string; chil
     let raf = 0;
     const update = () => {
       raf = 0;
-      const r = el.getBoundingClientRect(), vh = window.innerHeight;
-      const p = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height * 0.9)));
+      // the panel is pinned (sticky) inside a tall track: progress = how far the reader has scrolled through the track,
+      // with a short hold at both ends so the "before" and the "after" are each seen whole
+      const track = el.parentElement!, r = track.getBoundingClientRect(), vh = window.innerHeight;
+      const raw = -r.top / Math.max(1, r.height - vh);
+      const p = Math.min(1, Math.max(0, (raw - 0.12) / 0.7));
       el.style.setProperty("--p", p.toFixed(3));
     };
     const req = () => { if (!raf) raf = requestAnimationFrame(update); };
@@ -23,6 +26,7 @@ export default function ScanCompare({ before, children }: { before: string; chil
     return () => { window.removeEventListener("scroll", req); window.removeEventListener("resize", req); cancelAnimationFrame(raf); };
   }, []);
   return (
+    <div className="scan-track">
     <div className="scan" ref={box}>
       <div className="scan-labels" aria-hidden="true"><span>PDF as a screen reader hears it</span><span>ClerkReady page</span></div>
       <div className="scan-stage">
@@ -30,6 +34,7 @@ export default function ScanCompare({ before, children }: { before: string; chil
         <div className="scan-after doc" aria-label="After: converted accessible page" role="region" tabIndex={0}>{children}</div>
         <div className="scan-line" aria-hidden="true" />
       </div>
+    </div>
     </div>
   );
 }
