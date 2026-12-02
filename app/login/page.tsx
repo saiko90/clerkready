@@ -13,7 +13,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <main id="main" className="band">
         <div className="narrow auth-page">
           <h1>Sign in</h1>
-          <SignInForm notice={confirmed ? "Your email is confirmed. Sign in to continue." : undefined} />
+          <SignInForm notice={confirmed === "maybe" ? "That link was already used, so your email is probably confirmed. Sign in with your password." : confirmed ? "Your email is confirmed. Sign in to continue." : undefined} />
           <details className="alt-login" open={expired === "1"}>
             <summary>Prefer not to type a password? Get a sign-in link by email</summary>
             <LoginForm expired={expired === "1"} />
