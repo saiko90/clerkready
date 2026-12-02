@@ -60,7 +60,7 @@ export default async function Report({ params }: { params: Promise<{ slug: strin
         <div className="wrap two">
           <h2 id="h-pi">Want this for every agenda?</h2>
           <div>
-            <p style={{ margin: "0 0 16px", color: "rgba(255,255,255,.88)" }}>Join the founding pilot: the District plan free for one month.</p>
+            <p style={{ margin: "0 0 16px", color: "rgba(255,255,255,.88)" }}>Join the founding pilot: the District plan free for 30 days from your first conversion.</p>
             <PilotForm dark slug={d.slug} organization={d.organization} />
           </div>
         </div>

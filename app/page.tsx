@@ -160,9 +160,9 @@ export default function Home() {
 
         <section className="band field beam" id="pilot" aria-labelledby="h-pi">
           <div className="wrap two">
-            <h2 id="h-pi" data-reveal>Founding pilot: one month free</h2>
+            <h2 id="h-pi" data-reveal>Founding pilot: 30 days free</h2>
             <div data-reveal>
-              <p style={{ margin: "0 0 16px", color: "rgba(255,255,255,.88)" }}>For clerks of small towns and special districts who post at least two agendas a month. You get the District plan free for one month, in exchange for honest written feedback on your experience. No call, no commitment.</p>
+              <p style={{ margin: "0 0 16px", color: "rgba(255,255,255,.88)" }}>For clerks of small towns and special districts who post at least two agendas a month. You get the District plan free for 30 days, counted from your first conversion, in exchange for honest written feedback on your experience. No call, no commitment.</p>
               <PilotForm dark />
             </div>
           </div>
