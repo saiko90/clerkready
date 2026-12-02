@@ -13,12 +13,14 @@
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sanitize-html": "2.18.2"
+    "sanitize-html": "2.18.2",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/sanitize-html": "^2",
+    "@types/three": "^0.187.0",
     "typescript": "^5"
   }
 }

@@ -12,7 +12,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${caslon.variable}`}>
+    <html lang="en" className={`${inter.variable} ${caslon.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Marks that scripts run, so scroll reveals only hide content when they can show it again. */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+      </head>
       <body>
         <a className="skip" href="#main">Skip to content</a>
         {children}
