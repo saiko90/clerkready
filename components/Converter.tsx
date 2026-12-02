@@ -79,7 +79,7 @@ async function extract(file: File, onStep: (s: string) => void): Promise<Extract
   return { struct: lines.join("\n"), plain: plain.join(" "), pages: pdf.numPages, used: n, empty, images };
 }
 
-export default function Converter() {
+export default function Converter({ next = "/r/" }: { next?: string } = {}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [org, setOrg] = useState("");
@@ -122,7 +122,7 @@ export default function Converter() {
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.slug) throw new Error(data.error || "Conversion failed. Please try again.");
       setStatus("Done. Opening your report…");
-      router.push(`/r/${data.slug}`);
+      router.push(`${next}${data.slug}`);
     } catch (e) {
       setError(true);
       setStatus(e instanceof Error ? e.message : "Conversion failed.");
