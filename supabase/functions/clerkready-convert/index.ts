@@ -7,6 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const MODEL = Deno.env.get("CLERKREADY_MODEL") ?? "claude-sonnet-5-5";
 const DAILY_LIMIT = Number(Deno.env.get("CLERKREADY_DAILY_LIMIT") ?? "8");
 const MAX_CHARS = 40000;
+const GLOBAL_DAILY_LIMIT = Number(Deno.env.get("CLERKREADY_GLOBAL_DAILY_LIMIT") ?? "200");
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -27,9 +28,11 @@ Rules:
 - Short sub-items go in ul/li. Tabular data goes in a table with a caption, thead, th scope="col" and th scope="row" for row labels.
 - A table caption may only reuse words from the nearest heading or item title.
 - Make a link only where a full https URL or email appears in the text.
+- Checkboxes (☐ ☒ ☑ and similar): never output the symbols; write the checked option(s) as text followed by \"(checked)\" and leave out unchecked ones.
+- Lines tagged "positions" list each text run as text@x, where x is its horizontal center. A checkbox belongs to the label with the closest x (a label can span two lines at the same x). If you cannot match a checkbox to its label with certainty, do not say which option is checked: keep the labels as plain text and add a note.
 - Mark any passage in another language than the document with a lang attribute on its element (e.g. <p lang="es">).
 - Allowed tags only: h1 h2 h3 h4 p ul li table caption thead tbody tr th td a strong em br address. Allowed attributes only: href, scope, colspan, rowspan, lang. No classes, no styles.
-Reply with JSON only, no prose and no code fence: {"title": "descriptive page title", "lang": "BCP-47 language of the document", "html": "the HTML fragment", "notes": ["only things a person must verify against the original document: images, maps, signatures, charts, form fields, text that looked garbled, content that seems cut off. Never describe your own formatting choices. Usually an empty list."]}`;
+Reply with JSON only, no prose and no code fence: {"title": "descriptive page title", "lang": "BCP-47 language of the document", "html": "the HTML fragment", "notes": ["only things a person must verify against the original document: images, maps, signatures, charts, form fields, text that looked garbled, content that seems cut off. Never describe your own formatting choices and never comment on the content itself (numbering gaps, names, consistency). Usually an empty list."]}`;
 
 const ALLOWED = new Set(["h1","h2","h3","h4","p","ul","ol","li","table","caption","thead","tbody","tr","th","td","a","strong","em","br","address"]);
 function roughClean(html: string): string {
@@ -98,7 +101,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
-  const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
+  // Use the address set by the network edge; a client can forge X-Forwarded-For but not these.
+  const xff = (req.headers.get("x-forwarded-for") ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+  const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? xff[xff.length - 1] ?? "unknown";
   const ipHash = await sha("clerkready:" + ip);
 
   let body: Record<string, unknown>;
@@ -135,6 +140,11 @@ Deno.serve(async (req) => {
   if ((count ?? 0) >= DAILY_LIMIT) {
     return json({ error: `The free version converts ${DAILY_LIMIT} documents a day. Request a pilot account for more.` }, 429);
   }
+  const { count: total } = await db.from("cr_rate").select("id", { count: "exact", head: true })
+    .not("ip_hash", "like", "%:lead").gte("created_at", since);
+  if ((total ?? 0) >= GLOBAL_DAILY_LIMIT) {
+    return json({ error: "The free service has reached its daily capacity. Please try again tomorrow or request a pilot account." }, 429);
+  }
   await db.from("cr_rate").insert({ ip_hash: ipHash });
 
   let out: { title?: string; lang?: string; html?: string; notes?: string[] };
@@ -165,8 +175,11 @@ Deno.serve(async (req) => {
 
   const html = roughClean(String(out.html));
   const src = words(plain), res = words(textOf(html));
-  const missing = [...src].filter((w) => !res.has(w)).slice(0, 60);
-  const added = [...res].filter((w) => !src.has(w)).slice(0, 60);
+  // Words split by a broken text layer ("regu lar") and joined again by the AI are repairs, not changes.
+  const flat = (t: string) => t.toLowerCase().replace(/[^a-z0-9\u00e0-\u00ff]/g, "");
+  const flatSrc = flat(plain), flatOut = flat(textOf(html));
+  const missing = [...src].filter((w) => !res.has(w) && !flatOut.includes(w)).slice(0, 60);
+  const added = [...res].filter((w) => !src.has(w) && !flatSrc.includes(w) && w !== "checked").slice(0, 60);
   const title = String(out.title ?? "Document").slice(0, 200);
   const lang = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(String(out.lang ?? "")) ? String(out.lang) : "en";
   const emptyPages = Array.isArray(body.emptyPages) ? (body.emptyPages as unknown[]).map(Number).filter(Number.isFinite).slice(0, 50) : [];

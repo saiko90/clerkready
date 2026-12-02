@@ -3,6 +3,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CONVERT_URL, SUPABASE_KEY } from "@/lib/config";
 
+const BOX = /[\u2610\u2611\u2612\u25A1\u25A0\u2713\u2714\u2717\u2718]/;
+
 type Extracted = { struct: string; plain: string; pages: number; used: number; empty: number[] };
 
 async function extract(file: File, onStep: (s: string) => void): Promise<Extracted> {
@@ -28,8 +30,16 @@ async function extract(file: File, onStep: (s: string) => void): Promise<Extract
     }
     if (!rows.length) empty.push(p);
     rows.sort((a, b) => b.y - a.y);
+    // Near checkbox glyphs, keep each text run's x position so boxes can be matched to their labels.
+    const boxYs = rows.filter((r) => r.items.some((i) => BOX.test(i.s))).map((r) => r.y);
     for (const r of rows) {
       r.items.sort((a, b) => a.x - b.x);
+      if (boxYs.some((y) => Math.abs(y - r.y) <= 40)) {
+        const t = r.items.map((i) => `${i.s.trim()}@${Math.round(i.x + i.w / 2)}`).filter((x) => !x.startsWith("@")).join(" | ");
+        lines.push(`[p${p} s${Math.max(...r.items.map((i) => i.h))} positions] ${t}`);
+        plain.push(r.items.map((i) => i.s).join(" ").replace(/\s+/g, " ").trim());
+        continue;
+      }
       let t = "";
       r.items.forEach((i, k) => {
         if (k) {
