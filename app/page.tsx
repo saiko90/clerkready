@@ -129,11 +129,11 @@ export default function Home() {
           <div className="wrap">
             <h2 id="h-pr" data-reveal>Priced for a district, not a state agency</h2>
             <div className="grid3 tilt-grid">
-              <div className="card tilt" data-tilt data-reveal><h3>Starter</h3><div className="price">$49 <small>/ month</small></div><p>For a board that meets once or twice a month.</p><ul><li>10 documents a month</li><li>Hosted accessible pages</li><li>Scanned pages read by AI</li></ul></div>
-              <div className="card tilt hl" data-tilt data-reveal style={{ ["--d" as string]: "110ms" }}><h3>District</h3><div className="price">$99 <small>/ month</small></div><p>For clerks who post agendas, minutes and notices every week.</p><ul><li>40 documents a month</li><li>Monthly scan of your website’s PDFs</li><li>Accessibility statement template</li></ul></div>
-              <div className="card tilt" data-tilt data-reveal style={{ ["--d" as string]: "220ms" }}><h3>Town</h3><div className="price">$149 <small>/ month</small></div><p>For several boards and departments.</p><ul><li>Unlimited documents</li><li>Backlog conversion of old PDFs</li><li>Compliance log: what was fixed, when</li></ul></div>
+              <div className="card tilt" data-tilt data-reveal><h3>Starter</h3><div className="price">$49 <small>/ month</small></div><p>For a board that meets once or twice a month.</p><ul><li>10 documents a month</li><li>Hosted accessible pages</li><li>Scanned pages read by AI</li></ul><Link className="btn plan-cta" href="/dashboard#billing">Choose Starter</Link></div>
+              <div className="card tilt hl" data-tilt data-reveal style={{ ["--d" as string]: "110ms" }}><h3>District</h3><div className="price">$99 <small>/ month</small></div><p>For clerks who post agendas, minutes and notices every week.</p><ul><li>40 documents a month</li><li>Monthly scan of your website’s PDFs</li><li>Accessibility statement template</li></ul><Link className="btn plan-cta" href="/dashboard#billing">Choose District</Link></div>
+              <div className="card tilt" data-tilt data-reveal style={{ ["--d" as string]: "220ms" }}><h3>Town</h3><div className="price">$149 <small>/ month</small></div><p>For several boards and departments.</p><ul><li>Unlimited documents</li><li>Backlog conversion of old PDFs</li><li>Compliance log: what was fixed, when</li></ul><Link className="btn plan-cta" href="/dashboard#billing">Choose Town</Link></div>
             </div>
-            <p style={{ marginTop: 20, color: "rgba(255,255,255,.85)" }} data-reveal>Billed by card or purchase order. Cancel any month.</p>
+            <p style={{ marginTop: 20, color: "rgba(255,255,255,.85)" }} data-reveal>Billed by card, or by invoice for purchase orders. Yearly billing: 2 months free. Cancel any month.</p>
           </div>
         </section>
 

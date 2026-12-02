@@ -253,3 +253,24 @@ nav.top{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:
 .linkbtn{background:none;border:0;padding:4px;font:inherit;color:var(--red);text-decoration:underline;cursor:pointer}
 .empty{color:var(--mut)}
 @media(max-width:700px){.doc-table thead th:nth-child(2),.doc-table tbody td:nth-child(2){display:none}}
+
+/* Billing */
+.billing p{margin:0 0 12px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:999px;padding:3px;margin:4px 0 16px}
+.seg button{border:0;background:transparent;color:var(--ink);font:500 14px var(--font-inter),sans-serif;padding:8px 16px;border-radius:999px;cursor:pointer}
+.seg button[aria-checked=true]{background:var(--teal);color:#fff}
+.seg button span{font-size:12px;opacity:.85;margin-left:4px}
+.seg button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.plans{list-style:none;padding:0;margin:0 0 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.plans li{border:1px solid var(--rule);border-radius:12px;padding:18px;background:var(--pane)}
+.plans h3{font-size:22px;margin:0}
+.plans .price{font:400 30px/1.2 var(--font-caslon),Georgia,serif;color:var(--teal);margin:8px 0 2px}
+.plans .price small{font:14px var(--font-inter),sans-serif;color:var(--mut)}
+.plans .btn{margin-top:12px}
+.po{margin-top:12px;border-top:1px solid var(--rule);padding-top:12px}
+.po summary{cursor:pointer;font-weight:600;color:var(--teal)}
+.po-form{display:grid;gap:8px;max-width:440px;margin-top:12px}
+.po-form label{font-weight:600;font-size:15px}
+.po-form .btn{justify-self:start;margin-top:6px}
+.billing .err{color:var(--red)}
+.card .plan-cta{margin-top:16px;display:inline-flex}

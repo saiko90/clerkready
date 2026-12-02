@@ -179,9 +179,13 @@ Deno.serve(async (req) => {
     userId = data?.user?.id ?? null;
   }
   let profileOrg = "";
+  let monthlyQuota: number | null = null; // paid plans count documents per calendar month instead of per day
   if (userId) {
-    const { data } = await db.from("cr_profiles").select("organization").eq("user_id", userId).maybeSingle();
+    const { data } = await db.from("cr_profiles").select("organization,plan,sub_status").eq("user_id", userId).maybeSingle();
     profileOrg = data?.organization ?? "";
+    if (data?.plan && ["active", "trialing", "past_due"].includes(data.sub_status ?? "")) {
+      monthlyQuota = ({ starter: 10, district: 40, town: Infinity } as Record<string, number>)[data.plan] ?? null;
+    }
   }
   const struct = String(body.text ?? "");
   const plain = String(body.plain ?? "");
@@ -195,6 +199,14 @@ Deno.serve(async (req) => {
   const apiKey = claudeKey();
   if (!apiKey) return json({ error: "The conversion service is not configured yet (missing AI key)." }, 503);
 
+  if (userId && monthlyQuota !== null && Number.isFinite(monthlyQuota)) {
+    const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0);
+    const { count: used } = await db.from("cr_documents").select("slug", { count: "exact", head: true })
+      .eq("user_id", userId).gte("created_at", start.toISOString());
+    if ((used ?? 0) >= monthlyQuota) {
+      return json({ error: `Your plan includes ${monthlyQuota} documents a month and you have used them all. Upgrade in Manage billing, or write to us.` }, 429);
+    }
+  }
   const since = new Date(Date.now() - 864e5).toISOString();
   const rateKey = userId ? "user:" + userId : ipHash;
   const limit = userId ? ACCOUNT_DAILY_LIMIT : DAILY_LIMIT;
@@ -207,7 +219,7 @@ Deno.serve(async (req) => {
   }
   const { count: total } = await db.from("cr_rate").select("id", { count: "exact", head: true })
     .not("ip_hash", "like", "%:l%").gte("created_at", since);
-  if ((total ?? 0) >= GLOBAL_DAILY_LIMIT) {
+  if (monthlyQuota === null && (total ?? 0) >= GLOBAL_DAILY_LIMIT) {
     return json({ error: "The free service has reached its daily capacity. Please try again tomorrow or request a pilot account." }, 429);
   }
   await db.from("cr_rate").insert({ ip_hash: rateKey });
