@@ -100,7 +100,7 @@ export default function Home() {
             <div>
               <details><summary>Does this make our website compliant?</summary><p>No tool can promise that on its own. ClerkReady fixes the structure of your documents and tells you what still needs a person to check. Compliance also depends on your website itself.</p></details>
               <details><summary>Do we have to change how we write agendas?</summary><p>No. Keep your Word templates. ClerkReady works from the PDF you already export.</p></details>
-              <details><summary>What about scanned or signed documents?</summary><p>Scanned pages have no text layer. The checklist flags them so you can upload the original file instead.</p></details>
+              <details><summary>What about scanned or signed documents?</summary><p>Scanned pages are read from the image by the AI, up to 10 pages per document. The checklist marks those pages so you can proofread names, numbers and amounts. Signatures are shown as [signature].</p></details>
               <details><summary>Do you add an accessibility widget to our site?</summary><p>No. Overlay widgets do not fix documents. ClerkReady produces real HTML pages.</p></details>
               <details><summary>Where do our documents go?</summary><p>The text of each PDF is sent to an AI model for conversion and the result is stored as a public page with an unguessable address. Agendas and minutes are public records; nothing is used to train models.</p></details>
             </div>

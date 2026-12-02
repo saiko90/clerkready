@@ -5,12 +5,17 @@ import { CONVERT_URL, SUPABASE_KEY } from "@/lib/config";
 
 const BOX = /[\u2610\u2611\u2612\u25A1\u25A0\u2713\u2714\u2717\u2718]/;
 
-type Extracted = { struct: string; plain: string; pages: number; used: number; empty: number[] };
+type Extracted = { struct: string; plain: string; pages: number; used: number; empty: number[]; images: { page: number; data: string }[] };
+const MAX_SCAN_PAGES = 10;
 
 async function extract(file: File, onStep: (s: string) => void): Promise<Extracted> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pdf = await pdfjs.getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    wasmUrl: "/pdfjs/wasm/", cMapUrl: "/pdfjs/cmaps/", cMapPacked: true,
+    standardFontDataUrl: "/pdfjs/standard_fonts/", iccUrl: "/pdfjs/iccs/",
+  }).promise;
   const n = Math.min(pdf.numPages, 12);
   const lines: string[] = [], plain: string[] = [], empty: number[] = [];
   for (let p = 1; p <= n; p++) {
@@ -55,7 +60,22 @@ async function extract(file: File, onStep: (s: string) => void): Promise<Extract
       plain.push(t);
     }
   }
-  return { struct: lines.join("\n"), plain: plain.join(" "), pages: pdf.numPages, used: n, empty };
+  // Pages without a text layer are scans: render them as JPEG so the AI can read them.
+  const images: { page: number; data: string }[] = [];
+  for (const p of empty.slice(0, MAX_SCAN_PAGES)) {
+    onStep(`Reading scanned page ${p}…`);
+    const page = await pdf.getPage(p);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: Math.min(2, 1400 / base.width) });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(viewport.width); canvas.height = Math.round(viewport.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) continue;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+    images.push({ page: p, data: canvas.toDataURL("image/jpeg", 0.72).split(",")[1] });
+  }
+  return { struct: lines.join("\n"), plain: plain.join(" "), pages: pdf.numPages, used: n, empty, images };
 }
 
 export default function Converter() {
@@ -75,15 +95,15 @@ export default function Converter() {
     setBusy(true);
     try {
       const x = await extract(file, setStatus);
-      if (x.plain.replace(/\s/g, "").length < 40) throw new Error("This PDF has no readable text, probably a scan. Upload the original export from Word instead.");
+      if (x.plain.replace(/\s/g, "").length < 40 && !x.images.length) throw new Error("This PDF has no readable text. Upload the original export from Word instead.");
       const t0 = Date.now();
-      const tick = setInterval(() => setStatus(`Rebuilding the structure with AI… ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
+      const tick = setInterval(() => setStatus(`${x.images.length ? "Reading the scanned pages and rebuilding" : "Rebuilding"} the structure with AI… ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
       let r: Response;
       try {
         r = await fetch(CONVERT_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
-          body: JSON.stringify({ text: x.struct, plain: x.plain, pages: x.pages, emptyPages: x.empty, fileName: file.name, organization: org }),
+          body: JSON.stringify({ text: x.struct, plain: x.plain, pages: x.pages, emptyPages: x.empty, images: x.images, fileName: file.name, organization: org }),
         });
       } finally { clearInterval(tick); }
       const data = await r.json().catch(() => ({}));

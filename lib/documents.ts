@@ -12,6 +12,7 @@ export type Doc = {
   missing_words: string[];
   added_words: string[];
   empty_pages: number[];
+  ocr_pages?: number[];
   notes: string[];
   pages: number | null;
   created_at: string;

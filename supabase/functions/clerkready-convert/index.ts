@@ -1,5 +1,6 @@
 // ClerkReady: converts text extracted from a PDF (done in the browser) into accessible HTML with Claude,
 // checks fidelity (no word lost or added), stores the result and returns its public slug.
+// Scanned pages (no text layer) arrive as images and are read by the model.
 // Also records pilot requests (action: "lead").
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -7,6 +8,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const MODEL = Deno.env.get("CLERKREADY_MODEL") ?? "claude-sonnet-5-5";
 const DAILY_LIMIT = Number(Deno.env.get("CLERKREADY_DAILY_LIMIT") ?? "8");
 const MAX_CHARS = 40000;
+const MAX_IMAGES = 10;
+const MAX_IMAGE_B64 = 4_000_000;
 const GLOBAL_DAILY_LIMIT = Number(Deno.env.get("CLERKREADY_GLOBAL_DAILY_LIMIT") ?? "200");
 
 const cors = {
@@ -30,6 +33,7 @@ Rules:
 - Make a link only where a full https URL or email appears in the text.
 - Checkboxes (☐ ☒ ☑ and similar): never output the symbols; write the checked option(s) as text followed by \"(checked)\" and leave out unchecked ones.
 - Lines tagged "positions" list each text run as text@x, where x is its horizontal center. A checkbox belongs to the label with the closest x (a label can span two lines at the same x). If you cannot match a checkbox to its label with certainty, do not say which option is checked: keep the labels as plain text and add a note.
+- Some pages may also be given as images because they are scans with no text layer. Transcribe them exactly, word for word, in reading order, and place their content where those pages belong in the document. Do not guess illegible words: write [illegible] and add a note. Handwritten signatures are not transcribed; write [signature] instead.
 - Mark any passage in another language than the document with a lang attribute on its element (e.g. <p lang="es">).
 - Allowed tags only: h1 h2 h3 h4 p ul li table caption thead tbody tr th td a strong em br address. Allowed attributes only: href, scope, colspan, rowspan, lang. No classes, no styles.
 Reply with JSON only, no prose and no code fence: {"title": "descriptive page title", "lang": "BCP-47 language of the document", "html": "the HTML fragment", "notes": ["only things a person must verify against the original document: images, maps, signatures, charts, form fields, text that looked garbled, content that seems cut off. Never describe your own formatting choices and never comment on the content itself (numbering gaps, names, consistency). Usually an empty list."]}`;
@@ -128,7 +132,11 @@ Deno.serve(async (req) => {
   // ----- Conversion -----
   const struct = String(body.text ?? "");
   const plain = String(body.plain ?? "");
-  if (plain.replace(/\s/g, "").length < 40) return json({ error: "This PDF has no readable text. It is probably a scan." }, 400);
+  // Scanned pages arrive as JPEG images (rendered in the browser) and are read by the model.
+  const images = (Array.isArray(body.images) ? body.images : []).slice(0, MAX_IMAGES)
+    .map((im: { page?: unknown; data?: unknown }) => ({ page: Number(im?.page), data: String(im?.data ?? "") }))
+    .filter((im) => Number.isFinite(im.page) && im.data.length > 100 && im.data.length <= MAX_IMAGE_B64 && /^[A-Za-z0-9+/=]+$/.test(im.data.slice(0, 200)));
+  if (plain.replace(/\s/g, "").length < 40 && !images.length) return json({ error: "This PDF has no readable text. It is probably a scan." }, 400);
   if (struct.length > MAX_CHARS) return json({ error: "This document is too long for the free version (about 12 pages max)." }, 413);
 
   const apiKey = claudeKey();
@@ -154,9 +162,15 @@ Deno.serve(async (req) => {
       headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 16000,
+        max_tokens: images.length ? 32000 : 16000,
         system: PROMPT,
-        messages: [{ role: "user", content: "INPUT:\n" + struct }],
+        messages: [{ role: "user", content: [
+          { type: "text", text: "INPUT:\n" + (struct || "(no text layer)") + (images.length ? `\n\nThe following pages are scans with no text layer and are given as images: ${images.map((i) => "p" + i.page).join(", ")}.` : "") },
+          ...images.flatMap((im) => [
+            { type: "text", text: `Image of page ${im.page}:` },
+            { type: "image", source: { type: "base64", media_type: "image/jpeg", data: im.data } },
+          ]),
+        ] }],
       }),
     });
     if (!r.ok) {
@@ -179,7 +193,8 @@ Deno.serve(async (req) => {
   const flat = (t: string) => t.toLowerCase().replace(/[^a-z0-9\u00e0-\u00ff]/g, "");
   const flatSrc = flat(plain), flatOut = flat(textOf(html));
   const missing = [...src].filter((w) => !res.has(w) && !flatOut.includes(w)).slice(0, 60);
-  const added = [...res].filter((w) => !src.has(w) && !flatSrc.includes(w) && w !== "checked").slice(0, 60);
+  // Text read from images cannot be compared with a text layer, so "added" is only checked without scans.
+  const added = images.length ? [] : [...res].filter((w) => !src.has(w) && !flatSrc.includes(w) && w !== "checked").slice(0, 60);
   const title = String(out.title ?? "Document").slice(0, 200);
   const lang = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(String(out.lang ?? "")) ? String(out.lang) : "en";
   const emptyPages = Array.isArray(body.emptyPages) ? (body.emptyPages as unknown[]).map(Number).filter(Number.isFinite).slice(0, 50) : [];
@@ -192,6 +207,7 @@ Deno.serve(async (req) => {
     file_name: String(body.fileName ?? "").slice(0, 200) || null,
     source_words: src.size, missing_words: missing, added_words: added,
     empty_pages: emptyPages, notes, pages: Number(body.pages) || null, model: MODEL,
+    ocr_pages: images.map((i) => i.page),
   });
   if (error) { console.error("insert", error); return json({ error: "Could not save the result." }, 500); }
   return json({ slug });
