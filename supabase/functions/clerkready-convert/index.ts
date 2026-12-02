@@ -52,6 +52,28 @@ function roughClean(html: string): string {
   return h;
 }
 
+function serviceKey(): string {
+  const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (k) return k;
+  try {
+    const all = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    const v = Object.values(all)[0];
+    if (typeof v === "string") return v;
+  } catch { /* none */ }
+  return "";
+}
+function claudeKey(): string {
+  for (const n of ["ANTHROPIC_API_KEY", "CLAUDE_API_KEY", "ANTHROPIC_KEY", "CLAUDE_KEY", "ANTHROPIC_API"]) {
+    const v = Deno.env.get(n);
+    if (v) return v;
+  }
+  // Fallback: any secret whose name mentions Anthropic or Claude and holds a Claude key.
+  for (const [k, v] of Object.entries(Deno.env.toObject())) {
+    if (/anthropic|claude/i.test(k) && /^sk-ant-/.test(v)) return v;
+  }
+  return "";
+}
+
 const words = (t: string) =>
   new Set((t.toLowerCase().match(/[a-z0-9à-ÿ]+/g) ?? []));
 const textOf = (html: string) =>
@@ -74,7 +96,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
   const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
   const ipHash = await sha("clerkready:" + ip);
 
@@ -103,7 +125,7 @@ Deno.serve(async (req) => {
   if (plain.replace(/\s/g, "").length < 40) return json({ error: "This PDF has no readable text. It is probably a scan." }, 400);
   if (struct.length > MAX_CHARS) return json({ error: "This document is too long for the free version (about 12 pages max)." }, 413);
 
-  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  const apiKey = claudeKey();
   if (!apiKey) return json({ error: "The conversion service is not configured yet (missing AI key)." }, 503);
 
   const since = new Date(Date.now() - 864e5).toISOString();
