@@ -1,0 +1,162 @@
+// ClerkReady: converts text extracted from a PDF (done in the browser) into accessible HTML with Claude,
+// checks fidelity (no word lost or added), stores the result and returns its public slug.
+// Also records pilot requests (action: "lead").
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const MODEL = Deno.env.get("CLERKREADY_MODEL") ?? "claude-sonnet-5-5";
+const DAILY_LIMIT = Number(Deno.env.get("CLERKREADY_DAILY_LIMIT") ?? "8");
+const MAX_CHARS = 40000;
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const PROMPT = `You convert text extracted from a US local-government PDF (agenda, minutes, public notice) into accessible, semantic HTML for a public website, following WCAG 2.1 AA structure.
+Each input line starts with [pN sN b xN]: page, font size, bold flag, left indent. Use size, bold and indent to infer headings and nesting.
+Rules:
+- Keep every word of real content in its original order. Never add words, headings or captions of your own, and never summarize or change meaning, numbers, names, dates or amounts. Fix only obvious extraction artifacts such as a URL or word split across two lines.
+- Remove repeated page headers, footers and "Page X of Y" lines.
+- Exactly one h1: the document title. Use h2 for main sections (agenda items) and h3/h4 below, never skipping a level.
+- Keep the document's own item numbers and letters (e.g. "4.", "a.") at the start of headings or list items.
+- Short sub-items go in ul/li. Tabular data goes in a table with a caption, thead, th scope="col" and th scope="row" for row labels.
+- A table caption may only reuse words from the nearest heading or item title.
+- Make a link only where a full https URL or email appears in the text.
+- Mark any passage in another language than the document with a lang attribute on its element (e.g. <p lang="es">).
+- Allowed tags only: h1 h2 h3 h4 p ul ol li table caption thead tbody tr th td a strong em br address. Allowed attributes only: href, scope, colspan, rowspan, lang. No classes, no styles.
+Reply with JSON only, no prose and no code fence: {"title": "descriptive page title", "lang": "BCP-47 language of the document", "html": "the HTML fragment", "notes": ["short items a human must check: images, maps, signatures, charts, form fields, text that looked garbled or scanned"]}`;
+
+const ALLOWED = new Set(["h1","h2","h3","h4","p","ul","ol","li","table","caption","thead","tbody","tr","th","td","a","strong","em","br","address"]);
+function roughClean(html: string): string {
+  // Defence in depth; the web app sanitizes again with an allowlist at render time.
+  let h = html.replace(/<(script|style|iframe|object|embed|svg|math|template)[\s\S]*?<\/\1\s*>/gi, "");
+  h = h.replace(/<!--[\s\S]*?-->/g, "");
+  h = h.replace(/<\/?([a-zA-Z0-9]+)([^>]*)>/g, (m, tag: string, attrs: string) => {
+    const t = tag.toLowerCase();
+    if (!ALLOWED.has(t)) return "";
+    if (m.startsWith("</")) return `</${t}>`;
+    const keep: string[] = [];
+    for (const a of attrs.matchAll(/([a-zA-Z-]+)\s*=\s*"([^"]*)"/g)) {
+      const k = a[1].toLowerCase(), v = a[2];
+      if (k === "href" && t === "a" && /^(https:|mailto:)/i.test(v)) keep.push(`href="${v}"`);
+      else if (k === "scope" && /^(row|col)$/.test(v)) keep.push(`scope="${v}"`);
+      else if ((k === "colspan" || k === "rowspan") && /^\d{1,2}$/.test(v)) keep.push(`${k}="${v}"`);
+      else if (k === "lang" && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(v)) keep.push(`lang="${v}"`);
+    }
+    return `<${t}${keep.length ? " " + keep.join(" ") : ""}>`;
+  });
+  return h;
+}
+
+const words = (t: string) =>
+  new Set((t.toLowerCase().match(/[a-z0-9à-ÿ]+/g) ?? []));
+const textOf = (html: string) =>
+  html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ");
+
+async function sha(s: string) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+function slugify(title: string) {
+  const base = title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
+  const rand = crypto.getRandomValues(new Uint8Array(6));
+  const tail = [...rand].map((x) => (x % 36).toString(36)).join("");
+  return `${base || "document"}-${tail}`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
+  const ipHash = await sha("clerkready:" + ip);
+
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return json({ error: "Invalid request." }, 400); }
+
+  // ----- Pilot request -----
+  if (body.action === "lead") {
+    const email = String(body.email ?? "").trim().slice(0, 200);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Please enter a valid email address." }, 400);
+    const { count } = await db.from("cr_rate").select("id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash + ":lead").gte("created_at", new Date(Date.now() - 864e5).toISOString());
+    if ((count ?? 0) >= 5) return json({ error: "Too many requests today." }, 429);
+    await db.from("cr_rate").insert({ ip_hash: ipHash + ":lead" });
+    const { error } = await db.from("cr_leads").insert({
+      email, organization: String(body.organization ?? "").slice(0, 200) || null,
+      document_slug: String(body.slug ?? "").slice(0, 120) || null,
+    });
+    if (error) return json({ error: "Could not save your request." }, 500);
+    return json({ ok: true });
+  }
+
+  // ----- Conversion -----
+  const struct = String(body.text ?? "");
+  const plain = String(body.plain ?? "");
+  if (plain.replace(/\s/g, "").length < 40) return json({ error: "This PDF has no readable text. It is probably a scan." }, 400);
+  if (struct.length > MAX_CHARS) return json({ error: "This document is too long for the free version (about 12 pages max)." }, 413);
+
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey) return json({ error: "The conversion service is not configured yet (missing AI key)." }, 503);
+
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const { count } = await db.from("cr_rate").select("id", { count: "exact", head: true })
+    .eq("ip_hash", ipHash).gte("created_at", since);
+  if ((count ?? 0) >= DAILY_LIMIT) {
+    return json({ error: `The free version converts ${DAILY_LIMIT} documents a day. Request a pilot account for more.` }, 429);
+  }
+  await db.from("cr_rate").insert({ ip_hash: ipHash });
+
+  let out: { title?: string; lang?: string; html?: string; notes?: string[] };
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 16000,
+        system: PROMPT,
+        messages: [{ role: "user", content: "INPUT:\n" + struct }],
+      }),
+    });
+    if (!r.ok) {
+      console.error("anthropic", r.status, await r.text());
+      return json({ error: "The AI service is busy. Please try again in a minute." }, 502);
+    }
+    const data = await r.json();
+    const txt: string = (data.content ?? []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
+    const m = txt.match(/\{[\s\S]*\}/);
+    out = JSON.parse(m ? m[0] : txt);
+  } catch (e) {
+    console.error("convert", e);
+    return json({ error: "The AI returned an unreadable answer. Please try again." }, 502);
+  }
+  if (!out?.html) return json({ error: "The AI returned no page. Please try again." }, 502);
+
+  const html = roughClean(String(out.html));
+  const src = words(plain), res = words(textOf(html));
+  const missing = [...src].filter((w) => !res.has(w)).slice(0, 60);
+  const added = [...res].filter((w) => !src.has(w)).slice(0, 60);
+  const title = String(out.title ?? "Document").slice(0, 200);
+  const lang = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(String(out.lang ?? "")) ? String(out.lang) : "en";
+  const emptyPages = Array.isArray(body.emptyPages) ? (body.emptyPages as unknown[]).map(Number).filter(Number.isFinite).slice(0, 50) : [];
+  const notes = Array.isArray(out.notes) ? out.notes.map((n) => String(n).slice(0, 300)).slice(0, 8) : [];
+  const slug = slugify(title);
+
+  const { error } = await db.from("cr_documents").insert({
+    slug, title, lang, html,
+    organization: String(body.organization ?? "").slice(0, 200) || null,
+    file_name: String(body.fileName ?? "").slice(0, 200) || null,
+    source_words: src.size, missing_words: missing, added_words: added,
+    empty_pages: emptyPages, notes, pages: Number(body.pages) || null, model: MODEL,
+  });
+  if (error) { console.error("insert", error); return json({ error: "Could not save the result." }, 500); }
+  return json({ slug });
+});
