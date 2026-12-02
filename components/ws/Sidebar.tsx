@@ -13,7 +13,7 @@ const NAV = [
   { href: "/account", label: "Account & billing", icon: "user" },
 ];
 
-export default function Sidebar({ org, email, planName, used, quota }: { org: string | null; email: string; planName: string; used: number; quota: number | null }) {
+export default function Sidebar({ org, email, planName, used, quota, admin }: { org: string | null; email: string; planName: string; used: number; quota: number | null; admin?: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
@@ -35,7 +35,7 @@ export default function Sidebar({ org, email, planName, used, quota }: { org: st
       </div>
       <nav id="ws-nav" aria-label="Workspace">
         <ul>
-          {NAV.map((n) => {
+          {(admin ? [...NAV, { href: "/admin", label: "Admin", icon: "chart" }] : NAV).map((n: { href: string; label: string; icon: string; exact?: boolean }) => {
             const active = n.exact ? path === n.href : path === n.href || path.startsWith(n.href + "/");
             return (
               <li key={n.href}>

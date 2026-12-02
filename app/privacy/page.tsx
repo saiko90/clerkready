@@ -34,6 +34,7 @@ export default function Privacy() {
         <li><strong>Supabase</strong> stores the converted pages, the hashed IP records and pilot requests.</li>
         <li><strong>Resend</strong> sends the sign-in emails.</li>
         <li><strong>Vercel</strong> hosts the website and provides the anonymous visit statistics.</li>
+        <li>We also count page views ourselves, without cookies: we keep the page, the referring site, the country and a visitor code made from a hash of your IP address, browser and the date, which changes every day. We never store your IP address.</li>
       </ul>
       <p>These providers may process data outside your country, including in the United States.</p>
 

@@ -1,6 +1,10 @@
 import { cache } from "react";
 import { serverClient } from "@/lib/supabase/server";
 
+// Owner accounts that see the admin dashboard (the database checks this list again).
+export const ADMIN_EMAILS = ["m.kaeser90@gmail.com", "mkaeser90@gmail.com", "michael@getclerkready.com"];
+export const isAdmin = (email?: string | null) => !!email && ADMIN_EMAILS.includes(email.toLowerCase());
+
 export const INBOX_DOMAIN = "getclerkready.com";
 export const inboxAddress = (token: string) => `agenda-${token}@${INBOX_DOMAIN}`;
 const QUOTA: Record<string, number> = { starter: 10, district: 40, town: Infinity };

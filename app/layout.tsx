@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Libre_Caslon_Text } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import Track from "@/components/Track";
 import "./globals.css";
 import { SITE_URL, CONTACT_EMAIL } from "@/lib/site";
 
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="skip" href="#main">Skip to content</a>
         {children}
         <Analytics />
+        <Track />
       </body>
     </html>
   );

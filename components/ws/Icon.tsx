@@ -16,6 +16,7 @@ const P: Record<string, string> = {
   trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14",
   menu: "M4 6h16M4 12h16M4 18h16",
   key: "M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h2v-2h3.1A4 4 0 0 1 15 7z",
+  chart: "M4 20h16M7 16v-5M12 16V6M17 16v-8",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
 };
 export default function Icon({ name, size = 20 }: { name: keyof typeof P | string; size?: number }) {
