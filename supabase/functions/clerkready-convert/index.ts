@@ -10,6 +10,8 @@ const DAILY_LIMIT = Number(Deno.env.get("CLERKREADY_DAILY_LIMIT") ?? "8");
 const MAX_CHARS = 40000;
 const MAX_IMAGES = 10;
 const MAX_IMAGE_B64 = 4_000_000;
+const ACCOUNT_DAILY_LIMIT = Number(Deno.env.get("CLERKREADY_ACCOUNT_DAILY_LIMIT") ?? "30");
+const SITE = "https://www.getclerkready.com";
 const GLOBAL_DAILY_LIMIT = Number(Deno.env.get("CLERKREADY_GLOBAL_DAILY_LIMIT") ?? "200");
 
 const cors = {
@@ -129,7 +131,58 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  // ----- Sign-in link -----
+  // We generate the magic link ourselves and send it through Resend, so the email is ClerkReady-branded and the
+  // shared Supabase project's auth templates and redirect settings stay untouched. Always answers ok (no account probing).
+  if (body.action === "login") {
+    const email = String(body.email ?? "").trim().toLowerCase().slice(0, 200);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Please enter a valid email address." }, 400);
+    const resendKey = Deno.env.get("RESEND_API_KEY");
+    if (!resendKey) return json({ error: "Sign-in is not available yet. Please try again later." }, 503);
+    const day = new Date(Date.now() - 864e5).toISOString(), hour = new Date(Date.now() - 36e5).toISOString();
+    const mailHash = await sha("clerkready-mail:" + email);
+    const [{ count: byIp }, { count: byMail }] = await Promise.all([
+      db.from("cr_rate").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash + ":login").gte("created_at", day),
+      db.from("cr_rate").select("id", { count: "exact", head: true }).eq("ip_hash", mailHash + ":login").gte("created_at", hour),
+    ]);
+    if ((byIp ?? 0) >= 10 || (byMail ?? 0) >= 4) return json({ error: "Too many sign-in requests. Please wait a little and try again." }, 429);
+    await db.from("cr_rate").insert([{ ip_hash: ipHash + ":login" }, { ip_hash: mailHash + ":login" }]);
+    await db.auth.admin.createUser({ email, email_confirm: true }); // fails harmlessly if the account exists
+    const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email });
+    if (error || !data?.properties?.hashed_token) { console.error("generateLink", error); return json({ error: "Could not create a sign-in link." }, 500); }
+    const link = `${SITE}/auth/confirm?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=magiclink`;
+    const html = `<!doctype html><html lang="en"><body style="margin:0;background:#f6f8f8;font-family:Arial,Helvetica,sans-serif;color:#14161a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" style="max-width:520px;background:#fff;border:1px solid #d9dee0;border-radius:12px" cellpadding="0" cellspacing="0"><tr><td style="padding:32px">
+<h1 style="font-family:Georgia,serif;font-weight:400;font-size:26px;margin:0 0 16px">Sign in to ClerkReady</h1>
+<p style="font-size:16px;line-height:1.6;margin:0 0 24px">Use the button below to sign in. The link works once and expires in one hour.</p>
+<p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;background:#0b5d63;color:#fff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 22px;border-radius:8px">Sign in to ClerkReady</a></p>
+<p style="font-size:14px;line-height:1.6;color:#4d5458;margin:0">If you did not ask to sign in, you can ignore this email.</p>
+</td></tr></table>
+<p style="font-size:12px;color:#4d5458;margin:16px 0 0">ClerkReady, Swiss Digital Studio, Route de Derborence 28, 1976 Aven, Switzerland</p>
+</td></tr></table></body></html>`;
+    const text = `Sign in to ClerkReady\n\nOpen this link to sign in (works once, expires in one hour):\n${link}\n\nIf you did not ask to sign in, you can ignore this email.`;
+    const sent = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: "ClerkReady <login@getclerkready.com>", to: [email], subject: "Your ClerkReady sign-in link", html, text }),
+    });
+    if (!sent.ok) { console.error("resend", sent.status, await sent.text()); return json({ error: "Could not send the email. Please try again." }, 502); }
+    return json({ ok: true });
+  }
+
   // ----- Conversion -----
+  // A signed-in user sends their session token; the anonymous key is ignored here.
+  let userId: string | null = null;
+  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (bearer && bearer.split(".").length === 3) {
+    const { data } = await db.auth.getUser(bearer);
+    userId = data?.user?.id ?? null;
+  }
+  let profileOrg = "";
+  if (userId) {
+    const { data } = await db.from("cr_profiles").select("organization").eq("user_id", userId).maybeSingle();
+    profileOrg = data?.organization ?? "";
+  }
   const struct = String(body.text ?? "");
   const plain = String(body.plain ?? "");
   // Scanned pages arrive as JPEG images (rendered in the browser) and are read by the model.
@@ -143,17 +196,21 @@ Deno.serve(async (req) => {
   if (!apiKey) return json({ error: "The conversion service is not configured yet (missing AI key)." }, 503);
 
   const since = new Date(Date.now() - 864e5).toISOString();
+  const rateKey = userId ? "user:" + userId : ipHash;
+  const limit = userId ? ACCOUNT_DAILY_LIMIT : DAILY_LIMIT;
   const { count } = await db.from("cr_rate").select("id", { count: "exact", head: true })
-    .eq("ip_hash", ipHash).gte("created_at", since);
-  if ((count ?? 0) >= DAILY_LIMIT) {
-    return json({ error: `The free version converts ${DAILY_LIMIT} documents a day. Request a pilot account for more.` }, 429);
+    .eq("ip_hash", rateKey).gte("created_at", since);
+  if ((count ?? 0) >= limit) {
+    return json({ error: userId
+      ? `Your account converts ${limit} documents a day during the pilot. Write to us if you need more.`
+      : `The free version converts ${limit} documents a day. Sign in or request a pilot account for more.` }, 429);
   }
   const { count: total } = await db.from("cr_rate").select("id", { count: "exact", head: true })
-    .not("ip_hash", "like", "%:lead").gte("created_at", since);
+    .not("ip_hash", "like", "%:l%").gte("created_at", since);
   if ((total ?? 0) >= GLOBAL_DAILY_LIMIT) {
     return json({ error: "The free service has reached its daily capacity. Please try again tomorrow or request a pilot account." }, 429);
   }
-  await db.from("cr_rate").insert({ ip_hash: ipHash });
+  await db.from("cr_rate").insert({ ip_hash: rateKey });
 
   let out: { title?: string; lang?: string; html?: string; notes?: string[] };
   try {
@@ -202,8 +259,8 @@ Deno.serve(async (req) => {
   const slug = slugify(title);
 
   const { error } = await db.from("cr_documents").insert({
-    slug, title, lang, html,
-    organization: String(body.organization ?? "").slice(0, 200) || null,
+    slug, title, lang, html, user_id: userId,
+    organization: (String(body.organization ?? "").trim() || profileOrg).slice(0, 200) || null,
     file_name: String(body.fileName ?? "").slice(0, 200) || null,
     source_words: src.size, missing_words: missing, added_words: added,
     empty_pages: emptyPages, notes, pages: Number(body.pages) || null, model: MODEL,

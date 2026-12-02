@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AccountLink from "@/components/AccountLink";
 
 export function Logo() {
   return (
@@ -23,6 +24,7 @@ export function Nav() {
         <Link className="l" href="/#pricing">Pricing</Link>
         <Link className="l" href="/#faq">FAQ</Link>
         <Link className="l" href="/guides">Guides</Link>
+        <AccountLink />
         <Link className="btn" href="/try">Try it free</Link>
       </div>
     </nav>

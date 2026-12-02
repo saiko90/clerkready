@@ -1,5 +1,6 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { browserClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { CONVERT_URL, SUPABASE_KEY } from "@/lib/config";
 
@@ -82,6 +83,18 @@ export default function Converter() {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [org, setOrg] = useState("");
+  const [token, setToken] = useState<string | null>(null);
+  // Signed-in users convert under their account: higher limit, documents listed on their dashboard.
+  useEffect(() => {
+    const sb = browserClient();
+    sb.auth.getSession().then(async ({ data }) => {
+      const s = data.session;
+      if (!s) return;
+      setToken(s.access_token);
+      const { data: p } = await sb.from("cr_profiles").select("organization").eq("user_id", s.user.id).maybeSingle();
+      if (p?.organization) setOrg((o) => o || p.organization);
+    });
+  }, []);
   const [status, setStatus] = useState("Choose a text-based PDF of up to 12 pages: an agenda, minutes or a public notice.");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -102,7 +115,7 @@ export default function Converter() {
       try {
         r = await fetch(CONVERT_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+          headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
           body: JSON.stringify({ text: x.struct, plain: x.plain, pages: x.pages, emptyPages: x.empty, images: x.images, fileName: file.name, organization: org }),
         });
       } finally { clearInterval(tick); }
