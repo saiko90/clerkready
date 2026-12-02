@@ -70,7 +70,7 @@ const words = (t: string) => new Set((t.toLowerCase().match(/[a-z0-9à-ÿ]+/g) ?
 const textOf = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ");
 const flat = (t: string) => t.toLowerCase().replace(/[^a-z0-9à-ÿ]/g, "");
 function slugify(title: string) {
-  const base = title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
+  const base = title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
   const tail = [...crypto.getRandomValues(new Uint8Array(6))].map((x) => (x % 36).toString(36)).join("");
   return `${base || "document"}-${tail}`;
 }
@@ -178,10 +178,36 @@ async function reply(to: string, subject: string, bodyHtml: string, bodyText: st
 }
 const addr = (s: string) => (s.match(/<([^>]+)>/)?.[1] ?? s).trim().toLowerCase();
 
+// Personal mailboxes on the domain are forwarded to Michaël's Gmail (reply-to = original sender).
+const FORWARD_TO = "m.kaeser90@gmail.com";
+const PERSONAL = /^(michael|hello|contact|support|sales|info)@getclerkready\.com$/;
+
+async function forwardEmail(emailId: string, email: Record<string, unknown>, fromRaw: string, from: string) {
+  let attachments: { filename: string; path: string }[] = [];
+  try {
+    const list = await resend(`emails/receiving/${emailId}/attachments`);
+    attachments = (list.data ?? []).slice(0, 10).map((a: { filename?: string; download_url: string }) => ({ filename: a.filename ?? "attachment", path: a.download_url }));
+  } catch (e) { console.error("forward attachments", e); }
+  const name = (fromRaw.match(/^\s*"?([^"<]+?)"?\s*</)?.[1] ?? from).replace(/[<>"]/g, "").slice(0, 60);
+  const subject = String(email.subject ?? "(no subject)");
+  const head = `From: ${fromRaw}\nTo: ${(email.to as string[] ?? []).join(", ")}\n\n`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: `${name} via ClerkReady <forward@getclerkready.com>`, to: [FORWARD_TO], reply_to: [from], subject,
+      text: head + String(email.text ?? ""),
+      ...(email.html ? { html: `<p style="font:12px Arial;color:#555">From: ${esc(fromRaw)}<br>To: ${esc((email.to as string[] ?? []).join(", "))}</p><hr>${email.html}` } : {}),
+      ...(attachments.length ? { attachments } : {}),
+    }),
+  });
+  if (!r.ok) console.error("forward", r.status, await r.text());
+}
+
 async function handleEmail(db: SupabaseClient, emailId: string) {
   const email = await resend(`emails/receiving/${emailId}`);
   const from = addr(String(email.from ?? ""));
   const tos: string[] = [...(email.to ?? []), ...(email.cc ?? [])].map((t: string) => addr(String(t)));
+  if (from && tos.some((t) => PERSONAL.test(t))) { await forwardEmail(emailId, email, String(email.from ?? ""), from); return; }
   let token = "";
   for (const t of tos) { const m = t.match(/^(?:agenda[-+.])?([a-z0-9]{10})@/); if (m) { token = m[1]; break; } }
   if (!token || !from) return;
