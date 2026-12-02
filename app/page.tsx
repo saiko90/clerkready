@@ -65,7 +65,7 @@ export default function Home() {
         <section className="band" id="see" aria-labelledby="h-see">
           <div className="wrap">
             <div className="sec-head" data-reveal>
-              <h2 id="h-see">Scroll to watch a PDF become a real page</h2>
+              <h2 id="h-see">Watch a PDF become a real page</h2>
               <p className="lede">On the left, the wall of text a blind resident hears from a typical agenda PDF. On the right, the same agenda after ClerkReady: headings to jump between, lists, a real table.</p>
             </div>
             <div data-reveal>
