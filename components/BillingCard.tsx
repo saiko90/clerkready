@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/config";
 
@@ -24,11 +25,29 @@ async function call(action: string, extra: Record<string, unknown> = {}) {
   return d;
 }
 
-export default function BillingCard({ billing, organization, notice }: { billing: Billing; organization: string; notice?: string }) {
+export default function BillingCard({ billing, organization, notice, sessionId }: { billing: Billing; organization: string; notice?: string; sessionId?: string }) {
+  const router = useRouter();
+
   const [interval, setInterval] = useState<"month" | "year">("month");
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState(notice ?? "");
   const [po, setPo] = useState({ open: false, plan: "district", email: "", number: "", done: false });
+  // Back from Checkout: pull the subscription from Stripe now, then re-render with the new plan.
+  useEffect(() => {
+    if (!sessionId && billing.sub_status !== "incomplete") return;
+    let tries = 0;
+    const tick = async () => {
+      try {
+        const d = await call("sync", { sessionId });
+        if (d.status === "active" || d.status === "trialing" || ++tries >= 5) {
+          setMsg(d.status === "active" || d.status === "trialing" ? "Your plan is active. Thank you!" : "Payment received. Your plan will show here shortly.");
+          router.replace("/dashboard#billing"); router.refresh(); return;
+        }
+      } catch { if (++tries >= 5) return; }
+      setTimeout(tick, 1500);
+    };
+    tick();
+  }, [sessionId, router, billing.sub_status]);
   const active = billing.plan && ["active", "trialing", "past_due", "incomplete"].includes(billing.sub_status ?? "");
 
   async function go(action: "checkout" | "portal", plan?: string) {

@@ -10,8 +10,8 @@ import { serverClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Your documents", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {
-  const { billing: flag } = await searchParams;
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ billing?: string; session_id?: string }> }) {
+  const { billing: flag, session_id } = await searchParams;
   const supabase = await serverClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -40,8 +40,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </section>
           <section aria-labelledby="bill-h" className="dash-card" id="billing">
             <h2 id="bill-h">Plan and billing</h2>
-            <BillingCard billing={(profile ?? {}) as Billing} organization={profile?.organization ?? ""}
-              notice={flag === "success" ? "Thank you. Your subscription is being activated; refresh in a few seconds if it does not show yet." : flag === "cancel" ? "Checkout was cancelled. Nothing was charged." : undefined} />
+            <BillingCard billing={(profile ?? {}) as Billing} organization={profile?.organization ?? ""} sessionId={flag === "success" ? session_id : undefined}
+              notice={flag === "success" ? "Thank you. Activating your plan…" : flag === "cancel" ? "Checkout was cancelled. Nothing was charged." : undefined} />
           </section>
           <section aria-labelledby="docs-h" className="dash-card">
             <h2 id="docs-h">Converted documents</h2>

@@ -70,6 +70,20 @@ async function priceId(plan: Plan, interval: Interval): Promise<string> {
   return p.id;
 }
 
+// Writes the subscription's current state to the profile. Always re-reads it from Stripe, because webhook
+// events can arrive out of order (an old "incomplete" event after the newer "active" one).
+async function syncSubscription(db: ReturnType<typeof createClient>, subId: string) {
+  const sub = await stripe("GET", `subscriptions/${subId}`);
+  const item = sub.items?.data?.[0];
+  const m = String(item?.price?.lookup_key ?? "").match(/^clerkready_(starter|district|town)_(month|year)$/);
+  const end = sub.current_period_end ?? item?.current_period_end;
+  await db.from("cr_profiles").update({
+    stripe_subscription_id: sub.id, sub_status: sub.status, plan: m?.[1] ?? null, billing_interval: m?.[2] ?? null,
+    current_period_end: end ? new Date(end * 1000).toISOString() : null, collection_method: sub.collection_method ?? null,
+  }).eq("stripe_customer_id", sub.customer);
+  return sub;
+}
+
 async function hmacHex(secret: string, payload: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
@@ -99,16 +113,7 @@ Deno.serve(async (req) => {
     const evt = JSON.parse(raw);
     const obj = evt.data?.object ?? {};
     try {
-      if (evt.type?.startsWith("customer.subscription.")) {
-        const sub = evt.type === "customer.subscription.deleted" ? { ...obj, status: "canceled" } : obj;
-        const price = sub.items?.data?.[0]?.price;
-        const m = String(price?.lookup_key ?? "").match(/^clerkready_(starter|district|town)_(month|year)$/);
-        const end = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
-        await db.from("cr_profiles").update({
-          stripe_subscription_id: sub.id, sub_status: sub.status, plan: m?.[1] ?? null, billing_interval: m?.[2] ?? null,
-          current_period_end: end ? new Date(end * 1000).toISOString() : null, collection_method: sub.collection_method ?? null,
-        }).eq("stripe_customer_id", sub.customer);
-      }
+      if (evt.type?.startsWith("customer.subscription.") && obj.id) await syncSubscription(db, obj.id);
     } catch (e) { console.error("webhook", e); return json({ error: "update failed" }, 500); }
     return json({ received: true });
   }
@@ -137,6 +142,21 @@ Deno.serve(async (req) => {
     };
     const active = prof?.stripe_subscription_id && ["active", "trialing", "past_due", "incomplete"].includes(prof?.sub_status ?? "");
 
+    // Called by the dashboard right after Checkout, so the plan shows without waiting for the webhook.
+    if (body.action === "sync") {
+      if (!prof?.stripe_customer_id) return json({ ok: true });
+      const sessionId = String(body.sessionId ?? "");
+      let subId = prof.stripe_subscription_id as string | null;
+      if (/^cs_[A-Za-z0-9_]+$/.test(sessionId)) {
+        const cs = await stripe("GET", `checkout/sessions/${sessionId}`);
+        if (cs.customer !== prof.stripe_customer_id) return json({ error: "Not your checkout." }, 403);
+        subId = cs.subscription ?? subId;
+      }
+      if (!subId) return json({ ok: true });
+      const sub = await syncSubscription(db, subId);
+      return json({ ok: true, status: sub.status });
+    }
+
     if (body.action === "portal") {
       if (!prof?.stripe_customer_id) return json({ error: "No billing account yet." }, 400);
       const s = await stripe("POST", "billing_portal/sessions", { customer: prof.stripe_customer_id, return_url: `${SITE}/dashboard` });
@@ -152,7 +172,7 @@ Deno.serve(async (req) => {
       const cust = await customer();
       const s = await stripe("POST", "checkout/sessions", {
         mode: "subscription", customer: cust, line_items: [{ price, quantity: 1 }],
-        success_url: `${SITE}/dashboard?billing=success`, cancel_url: `${SITE}/dashboard?billing=cancel`,
+        success_url: `${SITE}/dashboard?billing=success&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${SITE}/dashboard?billing=cancel`,
         allow_promotion_codes: true, billing_address_collection: "required",
         customer_update: { address: "auto", name: "auto" },
         subscription_data: { metadata: { user_id: user.id, app: "clerkready" } },
