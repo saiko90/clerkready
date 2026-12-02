@@ -6,6 +6,7 @@ import Effects from "@/components/Effects";
 import HeroScene from "@/components/HeroScene";
 import PilotForm from "@/components/PilotForm";
 import ScanCompare from "@/components/ScanCompare";
+import DemoVideo from "@/components/DemoVideo";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -43,7 +44,7 @@ export default function Home() {
               <p className="lede rise d1">For small towns and water, fire and library districts that publish agendas, minutes and notices every week and have no IT staff. Drop a PDF, get a page every screen reader can navigate, with a checklist of what still needs a human eye.</p>
               <div className="cta rise d2">
                 <Link className="btn big" href="/try">Convert a PDF now, free</Link>
-                <Link className="btn ghost big" href="/r/alder-creek-sample-agenda">See a sample report</Link>
+                <Link className="btn ghost big" href="/demo"><span aria-hidden="true">▶&#xFE0E;</span>&nbsp;Watch the 60-second demo</Link>
               </div>
               <p className="made rise d3">Already a customer? <Link href="/login" className="hero-login">Log in to your workspace</Link> · Engineered in Valais, Switzerland</p>
             </div>
@@ -65,6 +66,13 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="band demo-band" id="demo" aria-labelledby="h-demo">
+          <div className="wrap">
+            <h2 id="h-demo" data-reveal>See it in 60 seconds</h2>
+            <p className="lede" data-reveal>From a PDF nobody can read with a screen reader to an accessible page on your website.</p>
+            <div data-reveal><DemoVideo headingId="h-demo" /></div>
+          </div>
+        </section>
         <section className="band" id="see" aria-labelledby="h-see">
           <div className="wrap">
             <div className="sec-head" data-reveal>
