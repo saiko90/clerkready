@@ -274,3 +274,22 @@ nav.top{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:
 .po-form .btn{justify-self:start;margin-top:6px}
 .billing .err{color:var(--red)}
 .card .plan-cta{margin-top:16px;display:inline-flex}
+
+/* Auth pages */
+.auth-page{display:grid;gap:18px}
+.auth-form{display:grid;gap:14px;max-width:460px}
+.auth-form .afield{display:grid;gap:4px}
+.auth-form label{font-weight:600;font-size:15px}
+.auth-form .afield .small{margin:0}
+.auth-form .btn{justify-self:start}
+.auth-form .err{color:var(--red);margin:0;font-weight:500}
+.auth-form .info{margin:0;color:var(--ok);font-weight:500}
+.auth-form a,.auth-page .small a{color:var(--teal)}
+.alt-login{border-top:1px solid var(--rule);padding-top:16px;max-width:460px}
+.alt-login summary{cursor:pointer;color:var(--teal);font-weight:600}
+.alt-login .login-form{margin-top:14px}
+.dash-card.highlight{border-color:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 20%,transparent)}
+.small-notice{max-width:none;padding:12px 16px}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghost.danger{background:transparent;color:var(--red);border-color:var(--red)}

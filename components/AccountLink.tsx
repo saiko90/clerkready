@@ -7,5 +7,5 @@ import { browserClient } from "@/lib/supabase/client";
 export default function AccountLink() {
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => { browserClient().auth.getSession().then(({ data }) => setSignedIn(!!data.session)); }, []);
-  return signedIn ? <Link className="l" href="/dashboard">Your documents</Link> : <Link className="l" href="/login">Sign in</Link>;
+  return signedIn ? <Link className="l" href="/dashboard">My account</Link> : <Link className="l" href="/login">Sign in</Link>;
 }

@@ -41,7 +41,7 @@ export default function BillingCard({ billing, organization, notice, sessionId }
         const d = await call("sync", { sessionId });
         if (d.status === "active" || d.status === "trialing" || ++tries >= 5) {
           setMsg(d.status === "active" || d.status === "trialing" ? "Your plan is active. Thank you!" : "Payment received. Your plan will show here shortly.");
-          router.replace("/dashboard#billing"); router.refresh(); return;
+          router.replace("/account#billing"); router.refresh(); return;
         }
       } catch { if (++tries >= 5) return; }
       setTimeout(tick, 1500);
