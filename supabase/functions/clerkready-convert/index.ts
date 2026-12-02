@@ -23,12 +23,13 @@ Rules:
 - Remove repeated page headers, footers and "Page X of Y" lines.
 - Exactly one h1: the document title. Use h2 for main sections (agenda items) and h3/h4 below, never skipping a level.
 - Keep the document's own item numbers and letters (e.g. "4.", "a.") at the start of headings or list items.
+- Lists are always ul/li, never ol: the document's own numbers and letters stay as text at the start of each item, so nothing is renumbered or lost.
 - Short sub-items go in ul/li. Tabular data goes in a table with a caption, thead, th scope="col" and th scope="row" for row labels.
 - A table caption may only reuse words from the nearest heading or item title.
 - Make a link only where a full https URL or email appears in the text.
 - Mark any passage in another language than the document with a lang attribute on its element (e.g. <p lang="es">).
-- Allowed tags only: h1 h2 h3 h4 p ul ol li table caption thead tbody tr th td a strong em br address. Allowed attributes only: href, scope, colspan, rowspan, lang. No classes, no styles.
-Reply with JSON only, no prose and no code fence: {"title": "descriptive page title", "lang": "BCP-47 language of the document", "html": "the HTML fragment", "notes": ["short items a human must check: images, maps, signatures, charts, form fields, text that looked garbled or scanned"]}`;
+- Allowed tags only: h1 h2 h3 h4 p ul li table caption thead tbody tr th td a strong em br address. Allowed attributes only: href, scope, colspan, rowspan, lang. No classes, no styles.
+Reply with JSON only, no prose and no code fence: {"title": "descriptive page title", "lang": "BCP-47 language of the document", "html": "the HTML fragment", "notes": ["only things a person must verify against the original document: images, maps, signatures, charts, form fields, text that looked garbled, content that seems cut off. Never describe your own formatting choices. Usually an empty list."]}`;
 
 const ALLOWED = new Set(["h1","h2","h3","h4","p","ul","ol","li","table","caption","thead","tbody","tr","th","td","a","strong","em","br","address"]);
 function roughClean(html: string): string {
