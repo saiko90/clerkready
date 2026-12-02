@@ -436,3 +436,6 @@ nav.top{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:
 @media (prefers-reduced-motion:reduce){.wgo a,.wbtn{transition:none}.wgo a:hover{transform:none}}
 .plans .price small{color:var(--ink);opacity:.85}
 @media (prefers-color-scheme:dark){.seg button[aria-checked=true]{color:#062a2e}}
+@media(max-width:600px){nav.top .nav-acc{padding-inline:12px}}
+.hero .hero-login{color:#fff;font-weight:600;text-underline-offset:3px}
+@media(max-width:600px){nav.top .wrap{gap:8px;flex-wrap:nowrap}nav.top .btn{min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap}.logo{font-size:17px;gap:8px}.logo svg{width:26px;height:26px}}

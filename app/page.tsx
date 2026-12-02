@@ -45,7 +45,7 @@ export default function Home() {
                 <Link className="btn big" href="/try">Convert a PDF now, free</Link>
                 <Link className="btn ghost big" href="/r/alder-creek-sample-agenda">See a sample report</Link>
               </div>
-              <p className="made rise d3">Engineered in Valais, Switzerland</p>
+              <p className="made rise d3">Already a customer? <Link href="/login" className="hero-login">Log in to your workspace</Link> · Engineered in Valais, Switzerland</p>
             </div>
             <HeroScene />
           </div>
