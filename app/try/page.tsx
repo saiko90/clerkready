@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Footer, Nav } from "@/components/Chrome";
 import Converter from "@/components/Converter";
 
-export const metadata: Metadata = { title: "Convert a PDF" };
+export const metadata: Metadata = { title: "Convert a PDF free", description: "Drop an agenda, minutes or notice PDF and get an accessible web page with a checklist in about two minutes. Free, no account needed.", alternates: { canonical: "/try" } };
 
 export default function TryPage() {
   return (

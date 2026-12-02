@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Footer, Nav } from "@/components/Chrome";
 import Countdown from "@/components/Countdown";
@@ -5,6 +6,8 @@ import Effects from "@/components/Effects";
 import HeroScene from "@/components/HeroScene";
 import PilotForm from "@/components/PilotForm";
 import ScanCompare from "@/components/ScanCompare";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const BEFORE = `ALDER CREEK WATER DISTRICT BOARD OF DIRECTORS REGULAR MEETING AGENDA Tuesday, January 13, 2027 6:00 PM District Office, 412 Ridge Road 1. CALL TO ORDER AND ROLL CALL 2. PLEDGE OF ALLEGIANCE 3. PUBLIC COMMENT Members of the public may address the Board on items not on the agenda. Comments are limited to three minutes per speaker. 4. CONSENT CALENDAR a. Approve minutes of the December 9, 2026 regular meeting b. Approve warrant list in the amount of $184,320.55 5. NEW BUSINESS a. Resolution 2027-01 adopting the 2027 water rate schedule Meter size Current Proposed 5/8 inch $24.10 $25.30 1 inch $38.55 $40.45 Page 1 of 2 ALDER CREEK WATER DISTRICT - AGENDA - JANUARY 13, 2027 b. Award contract for Well 4 pump replacement…`;
 
@@ -115,7 +118,7 @@ export default function Home() {
                 <li><b>April 26, 2027</b><span>State and local governments serving 50,000 people or more</span></li>
                 <li><b>May 11, 2027</b><span>HHS-funded organizations with 15 or more employees</span></li>
                 <li className="hot"><b>April 26, 2028</b><span>Governments under 50,000 people and special district governments</span></li>
-                <li><b>May 11, 2028</b><span>HHS-funded organizations with fewer than 15 employees</span></li>
+                <li><b>May 10, 2028</b><span>HHS-funded organizations with fewer than 15 employees</span></li>
               </ol>
               <p className="note">Source: <a href="https://www.federalregister.gov/documents/2026/04/20/2026-07663/extension-of-compliance-dates-for-nondiscrimination-on-the-basis-of-disability-accessibility-of-web">Federal Register, April 20, 2026</a>. Rules may change again. This page is not legal advice.</p>
             </div>

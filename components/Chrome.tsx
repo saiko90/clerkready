@@ -22,6 +22,7 @@ export function Nav() {
         <Link className="l" href="/#deadlines">Deadlines</Link>
         <Link className="l" href="/#pricing">Pricing</Link>
         <Link className="l" href="/#faq">FAQ</Link>
+        <Link className="l" href="/guides">Guides</Link>
         <Link className="btn" href="/try">Try it free</Link>
       </div>
     </nav>
@@ -33,7 +34,13 @@ export function Footer() {
     <footer className="band" style={{ paddingBlock: 24 }}>
       <div className="wrap">
         <span>ClerkReady, a product of Swiss Digital Studio, Aven, Valais, Switzerland</span>
-        <a href="https://www.swissdigitalstudio.ch">swissdigitalstudio.ch</a>
+        <nav className="foot-links" aria-label="Footer">
+          <Link href="/guides">Guides</Link>
+          <Link href="/accessibility">Accessibility</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+          <a href="https://www.swissdigitalstudio.ch">swissdigitalstudio.ch</a>
+        </nav>
       </div>
     </footer>
   );
