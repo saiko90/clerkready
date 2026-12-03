@@ -536,3 +536,4 @@ footer.band .wrap{flex-wrap:wrap;row-gap:10px}
 .wwatch li>div:first-child{display:grid;gap:3px;min-width:0}
 .wwatch-url{color:var(--teal);overflow-wrap:anywhere;font-size:14px}
 .wpage .auth-form input{min-height:44px;padding:0 12px;border:1px solid var(--mut);border-radius:6px;font:16px var(--font-inter),sans-serif;background:var(--ws-card);color:var(--ws-ink)}
+.prose .cta .btn{color:var(--bg);text-decoration:none}.prose .cta .btn:hover{color:var(--bg)}.cta .small{flex-basis:100%;margin:0}
