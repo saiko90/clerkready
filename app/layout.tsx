@@ -28,7 +28,7 @@ const ORG_LD = {
       parentOrganization: { "@type": "Organization", name: "Swiss Digital Studio", url: "https://www.swissdigitalstudio.ch" },
       address: { "@type": "PostalAddress", streetAddress: "Route de Derborence 28", postalCode: "1976", addressLocality: "Aven", addressRegion: "Valais", addressCountry: "CH" } },
     { "@type": "SoftwareApplication", name: "ClerkReady", applicationCategory: "BusinessApplication", operatingSystem: "Web", url: SITE_URL,
-      description: DESC, publisher: { "@id": `${SITE_URL}/#org` }, offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free during the founding pilot" } },
+      description: DESC, publisher: { "@id": `${SITE_URL}/#org` }, offers: { "@type": "AggregateOffer", lowPrice: "49", highPrice: "149", priceCurrency: "USD", offerCount: 3, description: "Monthly plans per district; free trial available" } },
   ],
 };
 

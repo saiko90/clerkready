@@ -11,7 +11,7 @@ export default function SignUp() {
       <main id="main" className="band">
         <div className="narrow auth-page">
           <h1>Create your account</h1>
-          <p className="lede">Free during the founding pilot. Keep every converted document in one place, with your district&apos;s name on each page.</p>
+          <p className="lede">Free to start, no card needed. Keep every converted document in one place, with your district&apos;s name on each page.</p>
           <SignUpForm />
         </div>
       </main>

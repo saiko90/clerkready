@@ -41,6 +41,7 @@ export function Footer() {
           <Link href="/accessibility">Accessibility</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
+          <a href="mailto:hello@getclerkready.com">Contact</a>
           <a href="https://www.swissdigitalstudio.ch">swissdigitalstudio.ch</a>
         </nav>
       </div>

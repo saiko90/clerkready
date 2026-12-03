@@ -54,7 +54,7 @@ export default function Sidebar({ org, email, planName, used, quota, admin }: { 
           {pct !== null && <span className="meter" role="img" aria-label={`${pct}% of your monthly documents used`}><span style={{ width: `${pct}%` }} /></span>}
           {quota === null && <Link href="/account#billing" className="ws-upgrade">See plans</Link>}
         </div>
-        <a className="ws-help" href="mailto:mkaeser90@gmail.com?subject=ClerkReady%20help"><Icon name="help" size={18} />Help</a>
+        <a className="ws-help" href="mailto:support@getclerkready.com?subject=ClerkReady%20help"><Icon name="help" size={18} />Help</a>
         <form action="/auth/signout" method="post"><button type="submit" className="ws-help"><Icon name="out" size={18} />Sign out</button></form>
       </div>
     </aside>
