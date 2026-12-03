@@ -26,7 +26,7 @@ export function safeUrl(raw: string): URL | null {
   } catch { return null; }
 }
 
-async function fetchCapped(url: string, cap: number, ms: number, accept = "*/*") {
+export async function fetchCapped(url: string, cap: number, ms: number, accept = "*/*") {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
   try {
@@ -52,7 +52,7 @@ async function fetchCapped(url: string, cap: number, ms: number, accept = "*/*")
 }
 
 const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
-function links(html: string, base: string) {
+export function links(html: string, base: string) {
   const out: { href: string; text: string }[] = [];
   for (const m of html.matchAll(/<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     try {
@@ -63,7 +63,7 @@ function links(html: string, base: string) {
   }
   return out;
 }
-const looksPdf = (href: string) => /\.pdf($|[?#])/i.test(href) || /\/(DocumentCenter\/View|AgendaCenter\/ViewFile|Archive\.aspx\?ADID|files\/download|download\/file)/i.test(href);
+export const looksPdf = (href: string) => /\.pdf($|[?#])/i.test(href) || /\/(DocumentCenter\/View|AgendaCenter\/ViewFile|Archive\.aspx\?ADID|files\/download|download\/file)/i.test(href);
 const sameSite = (a: string, b: string) => a.replace(/^www\./, "") === b.replace(/^www\./, "");
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];

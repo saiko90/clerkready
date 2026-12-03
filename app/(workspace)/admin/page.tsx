@@ -15,14 +15,15 @@ type Stats = {
   by_source: Record<string, number>;
   devices: Record<string, number>;
   series: { day: string; visitors: number; pageviews: number; docs: number; signups: number }[];
-  top_pages: Row[]; referrers: Row[]; countries: Row[]; recent_docs: Row[]; accounts: Row[]; leads: Row[];
+  top_pages: Row[]; referrers: Row[]; countries: Row[]; recent_docs: Row[]; accounts: Row[]; leads: Row[]; recent_scans?: Row[];
 };
 
 const PERIODS = [7, 30, 90];
 const nf = new Intl.NumberFormat("fr-CH");
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const dt = (s: unknown) => (s ? new Date(String(s)).toLocaleString("fr-CH", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zurich" }) : "—");
-const SRC: Record<string, string> = { web: "Site", email: "E-mail", wordpress: "WordPress" };
+const SRC: Record<string, string> = { web: "Site", email: "E-mail", wordpress: "WordPress", watch: "Automatique" };
+const RISK: Record<string, string> = { high: "Élevé", medium: "Moyen", low: "Faible", unknown: "Inconnu" };
 const STATUS: Record<string, string> = { active: "Actif", trialing: "Essai", past_due: "Paiement en retard", canceled: "Annulé", incomplete: "Incomplet", unpaid: "Impayé" };
 
 function Delta({ now, prev }: { now: number; prev: number }) {
@@ -108,6 +109,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         <Tile label="Clients payants" value={nf.format(k.paying)} sub={`${money.format(Number(k.mrr))} de revenu mensuel`} />
         <Tile label="Comptes actifs" value={nf.format(k.active_accounts)} sub="ont converti sur la période" />
         <Tile label="Demandes pilote" value={nf.format(k.leads)} sub={`${conv} % des visiteurs convertissent`} />
+        <Tile label="Scans gratuits" value={nf.format(k.scans ?? 0)} sub={`${nf.format(k.watches ?? 0)} pages surveillées par des clients`} />
       </section>
 
       <section className="adm-charts" aria-label="Évolution jour par jour">
@@ -155,6 +157,24 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
                   <td>{d.pages ?? "—"}</td>
                 </tr>
               )) : <tr><td colSpan={6}>Aucun document.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="wcard" aria-labelledby="h-scans">
+        <h2 id="h-scans">Derniers scans gratuits</h2>
+        <div className="adm-scroll">
+          <table className="adm-table">
+            <thead><tr><th scope="col">Date</th><th scope="col">Site</th><th scope="col">PDF trouvés</th><th scope="col">Vérifiés</th><th scope="col">En échec</th><th scope="col">Risque</th></tr></thead>
+            <tbody>
+              {(s.recent_scans ?? []).length ? (s.recent_scans ?? []).map((r, i) => (
+                <tr key={i}>
+                  <td>{dt(r.created_at)}</td>
+                  <td><a href={`https://${r.host}`} target="_blank" rel="noreferrer">{String(r.host)}</a></td>
+                  <td>{r.pdf_count}</td><td>{r.checked}</td><td>{r.failing}</td><td>{RISK[String(r.risk)] ?? r.risk}</td>
+                </tr>
+              )) : <tr><td colSpan={6}>Aucun scan pour l&apos;instant.</td></tr>}
             </tbody>
           </table>
         </div>

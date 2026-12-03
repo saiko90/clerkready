@@ -9,6 +9,7 @@ const NAV = [
   { href: "/dashboard/convert", label: "Convert a PDF", icon: "upload" },
   { href: "/dashboard/documents", label: "My documents", icon: "docs" },
   { href: "/dashboard/email", label: "Send by email", icon: "mail" },
+  { href: "/dashboard/watch", label: "Auto-convert", icon: "clock" },
   { href: "/dashboard/wordpress", label: "WordPress", icon: "wp" },
   { href: "/account", label: "Account & billing", icon: "user" },
 ];

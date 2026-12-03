@@ -3,6 +3,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cors, json, safeUrl, scanSite } from "./scan.ts";
 import { checkQuota, convertPdf, UserError } from "./convert.ts";
+import { runDue, runWatch } from "./watch.ts";
 
 const HOURLY_PER_IP = 6, DAILY_GLOBAL = 300;
 const OWNER_ID = "b457775e-47f9-401e-a453-e33268db1533";
@@ -21,6 +22,31 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "Invalid request." }, 400); }
+
+  // Daily automatic conversion, called every hour by pg_cron with the key stored in cr_settings.
+  if (body.action === "watch-run") {
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
+    const { data: setting } = await db.from("cr_settings").select("value").eq("key", "cron_key").maybeSingle();
+    if (!setting?.value || req.headers.get("x-cron-key") !== setting.value) return json({ error: "forbidden" }, 403);
+    EdgeRuntime.waitUntil(runDue(db).then((r) => console.log("watch-run", JSON.stringify(r)), (e) => console.error("watch-run", e)));
+    return json({ started: true }, 202);
+  }
+
+  // First check right after a signed-in user adds a page to watch.
+  if (body.action === "watch-now") {
+    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
+    const { data: { user } } = await db.auth.getUser(token);
+    if (!user) return json({ error: "Please sign in again." }, 401);
+    const { data: w } = await db.from("cr_watches").select("id,user_id,url,seen,label").eq("id", String(body.id ?? "")).eq("user_id", user.id).maybeSingle();
+    if (!w) return json({ error: "Not found." }, 404);
+    if (w.seen !== null) return json({ started: false });
+    // Claim the first run so a double click or the hourly job does not convert twice.
+    const { data: claimed } = await db.from("cr_watches").update({ last_checked_at: new Date().toISOString() }).eq("id", w.id).is("last_checked_at", null).select("id");
+    if (!claimed?.length) return json({ started: false });
+    EdgeRuntime.waitUntil(runWatch(db, w).then(() => {}, (e) => console.error("watch-now", e)));
+    return json({ started: true }, 202);
+  }
 
   // Convert one PDF published on the web (API key required; used to prepare outreach demos).
   if (body.action === "convert") {

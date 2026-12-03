@@ -78,7 +78,7 @@ export async function checkQuota(db: SupabaseClient, userId: string) {
   return prof?.organization ?? "";
 }
 
-export async function convertPdf(db: SupabaseClient, userId: string, bytes: Uint8Array, fileName: string, source: "email" | "wordpress" | "web", organization: string) {
+export async function convertPdf(db: SupabaseClient, userId: string, bytes: Uint8Array, fileName: string, source: "email" | "wordpress" | "web" | "watch", organization: string) {
   if (bytes.length > MAX_PDF_BYTES) throw new UserError("This PDF is larger than 15 MB.");
   if (!(bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) throw new UserError("This file is not a PDF.");
   let pages: string[] = [];

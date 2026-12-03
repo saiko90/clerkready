@@ -530,3 +530,9 @@ nav.top{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:
 footer.band .wrap{flex-wrap:wrap;row-gap:10px}
 .demo-frame video{max-width:100%;height:auto}
 .demo-frame video:focus,.demo-frame video:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.wwatch{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.wwatch li{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--ws-line)}
+.wwatch li:first-child{border-top:0}
+.wwatch li>div:first-child{display:grid;gap:3px;min-width:0}
+.wwatch-url{color:var(--teal);overflow-wrap:anywhere;font-size:14px}
+.wpage .auth-form input{min-height:44px;padding:0 12px;border:1px solid var(--mut);border-radius:6px;font:16px var(--font-inter),sans-serif;background:var(--ws-card);color:var(--ws-ink)}
