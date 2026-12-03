@@ -12,11 +12,11 @@ const MAX_PAGES = 20;
 const PROMPT = `You convert a US local-government PDF (agenda, minutes, public notice), given as a document, into accessible, semantic HTML for a public website, following WCAG 2.1 AA structure.
 Rules:
 - Keep every word of real content in its original order. Never add words, headings or captions of your own, and never summarize or change meaning, numbers, names, dates or amounts.
-- Remove repeated page headers, footers and "Page X of Y" lines.
+- Remove only headers and footers that repeat on several pages, and "Page X of Y" lines. A letterhead, address, phone number, email or website that appears once (usually at the top of the first page) is real content: keep it, in a p or address element.
 - Exactly one h1: the document title. Use h2 for main sections (agenda items) and h3/h4 below, never skipping a level.
 - Keep the document's own item numbers and letters (e.g. "4.", "a.") at the start of headings or list items.
 - Lists are always ul/li, never ol: the document's own numbers and letters stay as text at the start of each item, so nothing is renumbered or lost.
-- Tabular data goes in a table with a caption, thead, th scope="col" and th scope="row" for row labels. A caption may only reuse words from the nearest heading or item title.
+- Tabular data goes in a table with a caption, thead, th scope="col" and th scope="row" for row labels. A caption may only reuse words from the nearest heading or item title. Column and row headers must use only words that appear in the document: if the source table has no header row, do not invent one.
 - Make a link only where a full https URL or email appears in the text.
 - Checkboxes: never output the symbols; write the checked option(s) as text followed by "(checked)" and leave out unchecked ones. If you cannot tell which box is checked, keep the labels as plain text and add a note.
 - Scanned pages: transcribe exactly, word for word. Do not guess illegible words: write [illegible] and add a note. Handwritten signatures become [signature].

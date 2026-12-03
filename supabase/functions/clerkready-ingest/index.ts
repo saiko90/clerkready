@@ -24,11 +24,11 @@ const json = (body: unknown, status = 200) =>
 const PROMPT = `You convert a US local-government PDF (agenda, minutes, public notice), given as a document, into accessible, semantic HTML for a public website, following WCAG 2.1 AA structure.
 Rules:
 - Keep every word of real content in its original order. Never add words, headings or captions of your own, and never summarize or change meaning, numbers, names, dates or amounts.
-- Remove repeated page headers, footers and "Page X of Y" lines.
+- Remove only headers and footers that repeat on several pages, and "Page X of Y" lines. A letterhead, address, phone number, email or website that appears once (usually at the top of the first page) is real content: keep it, in a p or address element.
 - Exactly one h1: the document title. Use h2 for main sections (agenda items) and h3/h4 below, never skipping a level.
 - Keep the document's own item numbers and letters (e.g. "4.", "a.") at the start of headings or list items.
 - Lists are always ul/li, never ol: the document's own numbers and letters stay as text at the start of each item, so nothing is renumbered or lost.
-- Tabular data goes in a table with a caption, thead, th scope="col" and th scope="row" for row labels. A caption may only reuse words from the nearest heading or item title.
+- Tabular data goes in a table with a caption, thead, th scope="col" and th scope="row" for row labels. A caption may only reuse words from the nearest heading or item title. Column and row headers must use only words that appear in the document: if the source table has no header row, do not invent one.
 - Make a link only where a full https URL or email appears in the text.
 - Checkboxes: never output the symbols; write the checked option(s) as text followed by "(checked)" and leave out unchecked ones. If you cannot tell which box is checked, keep the labels as plain text and add a note.
 - Scanned pages: transcribe exactly, word for word. Do not guess illegible words: write [illegible] and add a note. Handwritten signatures become [signature].
@@ -178,11 +178,14 @@ async function reply(to: string, subject: string, bodyHtml: string, bodyText: st
 }
 const addr = (s: string) => (s.match(/<([^>]+)>/)?.[1] ?? s).trim().toLowerCase();
 
-// Personal mailboxes on the domain are forwarded to Michaël's Gmail (reply-to = original sender).
-const FORWARD_TO = "m.kaeser90@gmail.com";
+// Personal mailboxes on the domain are forwarded to the owner's own address (read from the owner account; reply-to = original sender).
+const OWNER_ID = "b457775e-47f9-401e-a453-e33268db1533";
 const PERSONAL = /^(michael|hello|contact|support|sales|info)@getclerkready\.com$/;
 
-async function forwardEmail(emailId: string, email: Record<string, unknown>, fromRaw: string, from: string) {
+async function forwardEmail(db: SupabaseClient, emailId: string, email: Record<string, unknown>, fromRaw: string, from: string) {
+  const { data: owner } = await db.auth.admin.getUserById(OWNER_ID);
+  const forwardTo = owner?.user?.email;
+  if (!forwardTo) { console.error("forward: owner address not found"); return; }
   let attachments: { filename: string; path: string }[] = [];
   try {
     const list = await resend(`emails/receiving/${emailId}/attachments`);
@@ -194,7 +197,7 @@ async function forwardEmail(emailId: string, email: Record<string, unknown>, fro
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: `${name} via ClerkReady <forward@getclerkready.com>`, to: [FORWARD_TO], reply_to: [from], subject,
+      from: `${name} via ClerkReady <forward@getclerkready.com>`, to: [forwardTo], reply_to: [from], subject,
       text: head + String(email.text ?? ""),
       ...(email.html ? { html: `<p style="font:12px Arial;color:#555">From: ${esc(fromRaw)}<br>To: ${esc((email.to as string[] ?? []).join(", "))}</p><hr>${email.html}` } : {}),
       ...(attachments.length ? { attachments } : {}),
@@ -207,7 +210,7 @@ async function handleEmail(db: SupabaseClient, emailId: string) {
   const email = await resend(`emails/receiving/${emailId}`);
   const from = addr(String(email.from ?? ""));
   const tos: string[] = [...(email.to ?? []), ...(email.cc ?? [])].map((t: string) => addr(String(t)));
-  if (from && tos.some((t) => PERSONAL.test(t))) { await forwardEmail(emailId, email, String(email.from ?? ""), from); return; }
+  if (from && tos.some((t) => PERSONAL.test(t))) { await forwardEmail(db, emailId, email, String(email.from ?? ""), from); return; }
   let token = "";
   for (const t of tos) { const m = t.match(/^(?:agenda[-+.])?([a-z0-9]{10})@/); if (m) { token = m[1]; break; } }
   if (!token || !from) return;

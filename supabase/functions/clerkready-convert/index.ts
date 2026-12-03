@@ -26,12 +26,12 @@ const PROMPT = `You convert text extracted from a US local-government PDF (agend
 Each input line starts with [pN sN b xN]: page, font size, bold flag, left indent. Use size, bold and indent to infer headings and nesting.
 Rules:
 - Keep every word of real content in its original order. Never add words, headings or captions of your own, and never summarize or change meaning, numbers, names, dates or amounts. Fix only obvious extraction artifacts such as a URL or word split across two lines.
-- Remove repeated page headers, footers and "Page X of Y" lines.
+- Remove only headers and footers that repeat on several pages, and "Page X of Y" lines. A letterhead, address, phone number, email or website that appears once (usually at the top of the first page) is real content: keep it, in a p or address element.
 - Exactly one h1: the document title. Use h2 for main sections (agenda items) and h3/h4 below, never skipping a level.
 - Keep the document's own item numbers and letters (e.g. "4.", "a.") at the start of headings or list items.
 - Lists are always ul/li, never ol: the document's own numbers and letters stay as text at the start of each item, so nothing is renumbered or lost.
 - Short sub-items go in ul/li. Tabular data goes in a table with a caption, thead, th scope="col" and th scope="row" for row labels.
-- A table caption may only reuse words from the nearest heading or item title.
+- A table caption may only reuse words from the nearest heading or item title. Column and row headers must use only words that appear in the document: if the source table has no header row, do not invent one.
 - Make a link only where a full https URL or email appears in the text.
 - Checkboxes (☐ ☒ ☑ and similar): never output the symbols; write the checked option(s) as text followed by \"(checked)\" and leave out unchecked ones.
 - Lines tagged "positions" list each text run as text@x, where x is its horizontal center. A checkbox belongs to the label with the closest x (a label can span two lines at the same x). If you cannot match a checkbox to its label with certainty, do not say which option is checked: keep the labels as plain text and add a note.
@@ -95,7 +95,7 @@ async function sha(s: string) {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 function slugify(title: string) {
-  const base = title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+  const base = title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
   const rand = crypto.getRandomValues(new Uint8Array(6));
   const tail = [...rand].map((x) => (x % 36).toString(36)).join("");
