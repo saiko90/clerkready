@@ -28,6 +28,9 @@ export default function Accessibility() {
         <li>The 3D illustration on the home page has no text equivalent because it carries no information that is not in the text next to it.</li>
       </ul>
 
+      <h2>Accessibility Conformance Report</h2>
+      <p>For procurement and ADA Title II reviews, see our <a href="/accessibility/acr">Accessibility Conformance Report</a> (VPAT 2.5, WCAG edition).</p>
+
       <h2>Ask for help or report a problem</h2>
       <p>If something on this site or in a converted page does not work for you, or you need a document in another format, contact us either way:</p>
       <ul>

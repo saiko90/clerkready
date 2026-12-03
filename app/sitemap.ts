@@ -8,6 +8,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/`, lastModified: d, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE_URL}/try`, lastModified: d, priority: 0.9 },
     { url: `${SITE_URL}/demo`, lastModified: d, priority: 0.9 },
+    { url: `${SITE_URL}/security`, lastModified: new Date("2026-12-03"), priority: 0.5 },
+    { url: `${SITE_URL}/accessibility/acr`, lastModified: new Date("2026-12-03"), priority: 0.5 },
     { url: `${SITE_URL}/scan`, lastModified: new Date("2026-12-03"), priority: 0.9 },
     { url: `${SITE_URL}/guides`, lastModified: d, priority: 0.8 },
     ...GUIDES.map((g) => ({ url: `${SITE_URL}/guides/${g.slug}`, lastModified: d, priority: 0.8 })),

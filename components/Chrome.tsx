@@ -40,6 +40,7 @@ export function Footer() {
         <nav className="foot-links" aria-label="Footer">
           <Link href="/guides">Guides</Link>
           <Link href="/accessibility">Accessibility</Link>
+          <Link href="/security">Security</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
           <a href="mailto:hello@getclerkready.com">Contact</a>

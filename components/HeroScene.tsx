@@ -1,10 +1,13 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Decorative WebGL scene: a flat PDF page is scanned, its text breaks into particles,
 // and the particles rebuild a structured, accessible page. Hidden from assistive tech.
 export default function HeroScene() {
   const host = useRef<HTMLDivElement>(null);
+  const paused = useRef(false);
+  const [isPaused, setPaused] = useState(false);
+  const [moving, setMoving] = useState(false);
 
   useEffect(() => {
     const el = host.current;
@@ -216,7 +219,7 @@ export default function HeroScene() {
       let started = false, raf = 0;
       const frame = () => {
         raf = requestAnimationFrame(frame);
-        if (!visible || document.hidden) { clock.getDelta(); return; }
+        if (!visible || document.hidden || paused.current) { clock.getDelta(); return; }
         const dt = Math.min(clock.getDelta(), 0.05);
         const time = clock.elapsedTime;
 
@@ -274,6 +277,7 @@ export default function HeroScene() {
         cleanup = () => { ro2.disconnect(); };
       } else {
         frame();
+        setMoving(true);
       }
       el.classList.add("ready");
 
@@ -300,5 +304,15 @@ export default function HeroScene() {
     return () => { disposed = true; cleanup(); };
   }, []);
 
-  return <div ref={host} className="scene" aria-hidden="true" />;
+  return (
+    <>
+      <div ref={host} className="scene" aria-hidden="true" />
+      {moving && (
+        <button type="button" className="scene-pause" aria-pressed={isPaused}
+          onClick={() => { paused.current = !paused.current; setPaused(paused.current); }}>
+          {isPaused ? "Play animation" : "Pause animation"}
+        </button>
+      )}
+    </>
+  );
 }

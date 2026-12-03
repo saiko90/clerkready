@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function Privacy() {
   return (
-    <Prose title="Privacy policy" updated="December 2, 2026"
+    <Prose title="Privacy policy" updated="December 3, 2026"
       lede="ClerkReady is built for public records: agendas, minutes and notices. We collect as little as we can and we do not sell or share data for advertising.">
       <h2>Who we are</h2>
       <p>ClerkReady is operated by {COMPANY}, {POSTAL}. Questions about privacy: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
@@ -19,10 +19,11 @@ export default function Privacy() {
       <table>
         <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Why</th></tr></thead>
         <tbody>
-          <tr><td>You convert a PDF</td><td>The text of the PDF, which your browser extracts, images of pages that have no text layer (scans, up to 10 pages), the file name and the organization name you enter. The PDF file itself is never uploaded.</td><td>To build the accessible page and its checklist.</td></tr>
+          <tr><td>You convert a PDF</td><td>The text of the PDF, which your browser extracts, images of pages that have no text layer (scans, up to 10 pages), the file name and the organization name you enter. When you use the website, the PDF file itself is never uploaded. When a PDF arrives by email, through the WordPress plugin or from a web address, the file is processed in memory for the conversion and not kept.</td><td>To build the accessible page and its checklist.</td></tr>
           <tr><td>Every conversion or form request</td><td>A one-way hash of your IP address with a timestamp. We do not store the IP address itself.</td><td>To limit abuse (8 free conversions per day).</td></tr>
           <tr><td>You create an account</td><td>Your email address, the name of your organization, and which converted documents are yours. A session cookie keeps you signed in.</td><td>To sign you in with an emailed link and list your documents.</td></tr>
           <tr><td>You request a pilot spot</td><td>Your work email and the name of your town or district.</td><td>To contact you about the pilot.</td></tr>
+          <tr><td>You run the free PDF scan</td><td>The website address you enter. We read only its public pages and PDFs, and keep the site name and the counts shown in the result.</td><td>To show you the result and count how the scanner is used.</td></tr>
           <tr><td>You visit the site</td><td>Anonymous, aggregated page statistics, without cookies.</td><td>To know which pages are useful.</td></tr>
         </tbody>
       </table>

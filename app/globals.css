@@ -523,3 +523,10 @@ nav.top{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:
 .scan-next{background:color-mix(in srgb,var(--teal) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--teal) 30%,transparent);border-radius:12px;padding:20px}
 .scan-next h3{margin:0 0 8px}.scan-next p{margin:0 0 14px}
 .scan-res>.small{color:var(--mut);font-size:13px;margin:0}
+.scene-pause{position:absolute;right:18px;bottom:18px;z-index:5;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(238,246,246,.45);background:rgba(4,22,24,.55);color:#eef6f6;font:500 13px var(--font-inter),sans-serif;cursor:pointer}
+.scene-pause:hover{background:rgba(4,22,24,.8)}
+.acr-scroll{overflow-x:auto}.acr-scroll table th[scope=row]{font-weight:600;min-width:180px;vertical-align:top}.acr-scroll caption{text-align:left;font-weight:600;margin-bottom:6px}
+.foot-links{flex-wrap:wrap;row-gap:6px}
+footer.band .wrap{flex-wrap:wrap;row-gap:10px}
+.demo-frame video{max-width:100%;height:auto}
+.demo-frame video:focus,.demo-frame video:focus-within{outline:3px solid var(--red);outline-offset:2px}
