@@ -24,6 +24,7 @@ export function Nav() {
         <Link className="l" href="/#pricing">Pricing</Link>
         <Link className="l" href="/#faq">FAQ</Link>
         <Link className="l" href="/guides">Guides</Link>
+        <Link className="l" href="/scan">Free scan</Link>
         <AccountLink />
         <Link className="btn" href="/try">Try it free</Link>
       </div>

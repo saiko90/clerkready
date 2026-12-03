@@ -46,6 +46,7 @@ export default function Home() {
                 <Link className="btn big" href="/try">Convert a PDF now, free</Link>
                 <Link className="btn ghost big" href="/demo"><span aria-hidden="true">▶&#xFE0E;</span>&nbsp;Watch the 60-second demo</Link>
               </div>
+              <p className="made rise d3">Not sure where you stand? <Link href="/scan" className="hero-login">Scan your website&apos;s PDFs free</Link></p>
               <p className="made rise d3">Already a customer? <Link href="/login" className="hero-login">Log in to your workspace</Link> · Engineered in Valais, Switzerland</p>
             </div>
             <HeroScene />
